@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory & POS Manager</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #ffe6f2; color: #333; }
+        .tab { overflow: hidden; border: 1px solid #ff99cc; background-color: #ffb3d9; }
+        .tab button { background-color: inherit; float: left; border: none; outline: none; cursor: pointer; padding: 14px 16px; transition: 0.3s; color: #333; }
+        .tab button:hover { background-color: #ff80bf; }
+        .tab button.active { background-color: #ff66a3; }
+        .tabcontent { display: none; padding: 6px 12px; border: 1px solid #ff99cc; border-top: none; background-color: #fff0f5; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ff99cc; padding: 8px; text-align: left; }
+        th { background-color: #ffb3d9; color: #333; }
+        input, button, select { margin: 5px; padding: 5px; border: 1px solid #ff99cc; background-color: #fff; }
+        button { background-color: #ff66a3; color: white; cursor: pointer; }
+        button:hover { background-color: #ff3385; }
+        .total { font-weight: bold; color: #ff3385; }
+        h1, h2 { color: #ff3385; }
+        .calculator { display: inline-block; margin: 10px; }
+        .calc-display { width: 100%; padding: 10px; font-size: 18px; text-align: right; margin-bottom: 10px; }
+        .calc-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+        .calc-buttons button { padding: 10px; font-size: 16px; }
+    </style>
+</head>
+<body>
+    <h1>Inventory & POS Manager</h1>
+    <div class="tab">
+        <button class="tablinks" onclick="openTab(event, 'Inventory')">Inventory</button>
+        <button class="tablinks" onclick="openTab(event, 'POS')">POS</button>
+    </div>
+
+    <div id="Inventory" class="tabcontent">
+        <h2>Inventory Manager</h2>
+        <form id="inventoryForm">
+            <input type="text" id="itemName" placeholder="Item Name" required>
+            <input type="number" id="itemQuantity" placeholder="Quantity" required>
+            <input type="number" id="itemPrice" placeholder="Price per Unit (PHP)" step="0.01" required>
+            <button type="submit">Add Item</button>
+        </form>
+        <table id="inventoryTable">
+            <thead>
+                <tr>
+                    <th>Item Name</th>
+                    <th>Quantity</th>
+                    <th>Price per Unit</th>
+                    <th>Total Value</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <p class="total">Total Inventory Value: ₱<span id="inventoryTotal">0.00</span></p>
+    </div>
+
+    <div id="POS" class="tabcontent">
+        <h2>Point of Sale</h2>
+        <form id="posForm">
+            <select id="posItem" required>
+                <option value="">Select Item</option>
+            </select>
+            <input type="number" id="posQuantity" placeholder="Quantity to Sell" min="1" required>
+            <button type="button" id="calcTotalBtn">Calculate Total</button>
+        </form>
+        <p>Total: ₱<span id="totalDisplay">0.00</span></p>
+        <div class="calculator">
+            <input type="text" id="paymentInput" class="calc-display" placeholder="Enter Payment" readonly>
+            <div class="calc-buttons">
+                <button onclick="appendToPayment('1')">1</button>
+                <button onclick="appendToPayment('2')">2</button>
+                <button onclick="appendToPayment('3')">3</button>
+                <button onclick="appendToPayment('4')">4</button>
+                <button onclick="appendToPayment('5')">5</button>
+                <button onclick="appendToPayment('6')">6</button>
+                <button onclick="appendToPayment('7')">7</button>
+                <button onclick="appendToPayment('8')">8</button>
+                <button onclick="appendToPayment('9')">9</button>
+                <button onclick="appendToPayment('0')">0</button>
+                <button onclick="appendToPayment('.')">.</button>
+                <button onclick="clearPayment()">C</button>
+            </div>
+        </div>
+        <button type="button" id="calcChangeBtn">Calculate Change</button>
+        <p>Change: ₱<span id="changeDisplay">0.00</span></p>
+        <button type="button" id="confirmSaleBtn">Confirm Sale</button>
+        <p id="posMessage"></p>
+    </div>
+
+    <script>
+        // Tab switching
+        function openTab(evt, tabName) {
+            var i, tabcontent, tablinks;
+            tabcontent = document.getElementsByClassName("tabcontent");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+            tablinks = document.getElementsByClassName("tablinks");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+        // Default to Inventory tab
+        document.getElementsByClassName("tablinks")[0].click();
+
+        // Inventory Manager ksksks
+        let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+        const inventoryTable = document.getElementById('inventoryTable').querySelector('tbody');
+        const inventoryTotal = document.getElementById('inventoryTotal');
+        const posItemSelect = document.getElementById('posItem');
+
+        function renderInventory() {
+            inventoryTable.innerHTML = '';
+            posItemSelect.innerHTML = '<option value="">Select Item</option>';
+            let total = 0;
+            inventory.forEach((item, index) => {
+                const row = inventoryTable.insertRow();
+                row.insertCell(0).textContent = item.name;
+                row.insertCell(1).textContent = item.quantity;
+                row.insertCell(2).textContent = `₱${item.price.toFixed(2)}`;
+                const value = item.quantity * item.price;
+                row.insertCell(3).textContent = `₱${value.toFixed(2)}`;
+                const actions = row.insertCell(4);
+                const editBtn = document.createElement('button');
+                editBtn.textContent = 'Edit';
+                editBtn.onclick = () => {
+                    const newName = prompt('New Name:', item.name);
+                    const newQuantity = prompt('New Quantity:', item.quantity);
+                    const newPrice = prompt('New Price:', item.price);
+                    if (newName && newQuantity && newPrice) {
+                        inventory[index] = { name: newName, quantity: parseInt(newQuantity), price: parseFloat(newPrice) };
+                        localStorage.setItem('inventory', JSON.stringify(inventory));
+                        renderInventory();
+                    }
+                };
+                const deleteBtn = document.createElement('button');
+                deleteBtn.textContent = 'Delete';
+                deleteBtn.onclick = () => {
+                    inventory.splice(index, 1);
+                    localStorage.setItem('inventory', JSON.stringify(inventory));
+                    renderInventory();
+                };
+                actions.appendChild(editBtn);
+                actions.appendChild(deleteBtn);
+                total += value;
+
+                // Add to POS select hehe
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = `${item.name} (Available: ${item.quantity})`;
+                posItemSelect.appendChild(option);
+            });
+            inventoryTotal.textContent = total.toFixed(2);
+        }
+
+        document.getElementById('inventoryForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('itemName').value;
+            const quantity = parseInt(document.getElementById('itemQuantity').value);
+            const price = parseFloat(document.getElementById('itemPrice').value);
+            inventory.push({ name, quantity, price });
+            localStorage.setItem('inventory', JSON.stringify(inventory));
+            renderInventory();
+            e.target.reset();
+        });
+
+        // POS manager tite
+        let currentTotal = 0;
+        let currentItemIndex = -1;
+        let currentQuantity = 0;
+
+        document.getElementById('calcTotalBtn').addEventListener('click', () => {
+            const itemIndex = parseInt(document.getElementById('posItem').value);
+            const quantity = parseInt(document.getElementById('posQuantity').value);
+            const message = document.getElementById('posMessage');
+
+            if (itemIndex >= 0 && itemIndex < inventory.length && quantity > 0) {
+                const item = inventory[itemIndex];
+                if (quantity > item.quantity) {
+                    message.textContent = 'Error: Not enough quantity in inventory.';
+                    message.style.color = 'red';
+                    return;
+                }
+                currentTotal = quantity * item.price;
+                currentItemIndex = itemIndex;
+                currentQuantity = quantity;
+                document.getElementById('totalDisplay').textContent = currentTotal.toFixed(2);
+                document.getElementById('changeDisplay').textContent = '0.00';
+                document.getElementById('paymentInput').value = '';
+                message.textContent = '';
+            } else {
+                message.textContent = 'Please select an item and enter a valid quantity.';
+                message.style.color = 'red';
+            }
+        });
+
+        function appendToPayment(value) {
+            const input = document.getElementById('paymentInput');
+            input.value += value;
+        }
+
+        function clearPayment() {
+            document.getElementById('paymentInput').value = '';
+        }
+
+        document.getElementById('calcChangeBtn').addEventListener('click', () => {
+            const payment = parseFloat(document.getElementById('paymentInput').value);
+            const message = document.getElementById('posMessage');
+
+            if (isNaN(payment) || payment < currentTotal) {
+                message.textContent = 'Error: Insufficient payment.';
+                message.style.color = 'red';
+                document.getElementById('changeDisplay').textContent = '0.00';
+            } else {
+                const change = payment - currentTotal;
+                document.getElementById('changeDisplay').textContent = change.toFixed(2);
+                message.textContent = '';
+            }
+        });
+
+        document.getElementById('confirmSaleBtn').addEventListener('click', () => {
+            const message = document.getElementById('posMessage');
+            if (currentItemIndex >= 0 && currentQuantity > 0) {
+                const item = inventory[currentItemIndex];
+                item.quantity -= currentQuantity;
+                if (item.quantity === 0) {
+                    inventory.splice(currentItemIndex, 1);
+                }
+                localStorage.setItem('inventory', JSON.stringify(inventory));
+                renderInventory();
+                message.textContent = `Sale confirmed. Sold ${currentQuantity} of ${item.name}.`;
+                message.style.color = 'green';
+                // Reset ng pos negga
+                currentTotal = 0;
+                currentItemIndex = -1;
+                currentQuantity = 0;
+                document.getElementById('totalDisplay').textContent = '0.00';
+                document.getElementById('changeDisplay').textContent = '0.00';
+                document.getElementById('paymentInput').value = '';
+                document.getElementById('posForm').reset();
+            } else {
+                message.textContent = 'No sale to confirm.';
+                message.style.color = 'red';
+            }
+        });
+
+       
+        renderInventory();
+    </script>
+</body>
+</html>
