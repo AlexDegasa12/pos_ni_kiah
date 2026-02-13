@@ -6,6 +6,8 @@
     <title>Inventory & POS Manager</title>
     <style>
         body { font-family: Arial, sans-serif; margin: 20px; background-color: #ffe6f2; color: #333; }
+        h1 { color: #ff3385; transition: color 0.3s, transform 0.3s; cursor: pointer; }
+        h1:hover { color: #ff66a3; transform: scale(1.05); }
         .tab { overflow: hidden; border: 1px solid #ff99cc; background-color: #ffb3d9; }
         .tab button { background-color: inherit; float: left; border: none; outline: none; cursor: pointer; padding: 14px 16px; transition: 0.3s; color: #333; }
         .tab button:hover { background-color: #ff80bf; }
@@ -17,78 +19,146 @@
         input, button, select { margin: 5px; padding: 5px; border: 1px solid #ff99cc; background-color: #fff; }
         button { background-color: #ff66a3; color: white; cursor: pointer; }
         button:hover { background-color: #ff3385; }
+        .cool-pink-button { background-color: #ff1493; color: white; padding: 10px 20px; border: none; border-radius: 20px; font-size: 16px; cursor: pointer; transition: background-color 0.3s, transform 0.3s; box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .cool-pink-button:hover { background-color: #ff69b4; transform: scale(1.1); }
         .total { font-weight: bold; color: #ff3385; }
-        h1, h2 { color: #ff3385; }
+        h2 { color: #ff3385; }
         .calculator { display: inline-block; margin: 10px; }
         .calc-display { width: 100%; padding: 10px; font-size: 18px; text-align: right; margin-bottom: 10px; }
         .calc-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
         .calc-buttons button { padding: 10px; font-size: 16px; }
+        #login { display: block; text-align: center; }
+        #mainApp { display: none; }
+        .logout { position: absolute; top: 20px; right: 20px; }
     </style>
 </head>
 <body>
-    <h1>Inventory & POS Manager</h1>
-    <div class="tab">
-        <button class="tablinks" onclick="openTab(event, 'Inventory')">Inventory</button>
-        <button class="tablinks" onclick="openTab(event, 'POS')">POS</button>
+    <div id="login">
+        <h1>Login</h1>
+        <input type="text" id="cashierName" placeholder="Enter Cashier Name" required>
+        <button id="loginBtn">Login</button>
     </div>
 
-    <div id="Inventory" class="tabcontent">
-        <h2>Inventory Manager</h2>
-        <form id="inventoryForm">
-            <input type="text" id="itemName" placeholder="Item Name" required>
-            <input type="number" id="itemQuantity" placeholder="Quantity" required>
-            <input type="number" id="itemPrice" placeholder="Price per Unit (PHP)" step="0.01" required>
-            <button type="submit">Add Item</button>
-        </form>
-        <table id="inventoryTable">
-            <thead>
-                <tr>
-                    <th>Item Name</th>
-                    <th>Quantity</th>
-                    <th>Price per Unit</th>
-                    <th>Total Value</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-            <tbody></tbody>
-        </table>
-        <p class="total">Total Inventory Value: ₱<span id="inventoryTotal">0.00</span></p>
-    </div>
-
-    <div id="POS" class="tabcontent">
-        <h2>Point of Sale</h2>
-        <form id="posForm">
-            <select id="posItem" required>
-                <option value="">Select Item</option>
-            </select>
-            <input type="number" id="posQuantity" placeholder="Quantity to Sell" min="1" required>
-            <button type="button" id="calcTotalBtn">Calculate Total</button>
-        </form>
-        <p>Total: ₱<span id="totalDisplay">0.00</span></p>
-        <div class="calculator">
-            <input type="text" id="paymentInput" class="calc-display" placeholder="Enter Payment" readonly>
-            <div class="calc-buttons">
-                <button onclick="appendToPayment('1')">1</button>
-                <button onclick="appendToPayment('2')">2</button>
-                <button onclick="appendToPayment('3')">3</button>
-                <button onclick="appendToPayment('4')">4</button>
-                <button onclick="appendToPayment('5')">5</button>
-                <button onclick="appendToPayment('6')">6</button>
-                <button onclick="appendToPayment('7')">7</button>
-                <button onclick="appendToPayment('8')">8</button>
-                <button onclick="appendToPayment('9')">9</button>
-                <button onclick="appendToPayment('0')">0</button>
-                <button onclick="appendToPayment('.')">.</button>
-                <button onclick="clearPayment()">C</button>
-            </div>
+    <div id="mainApp">
+        <h1>Inventory & POS Manager</h1>
+        <p>Welcome, <span id="cashierDisplay"></span>!</p>
+        <button class="cool-pink-button" id="toggleButton">Click mo to love ang cute</button>
+        <button class="logout" id="logoutBtn">Logout</button>
+        <div class="tab">
+            <button class="tablinks" onclick="openTab(event, 'Inventory')">Inventory</button>
+            <button class="tablinks" onclick="openTab(event, 'POS')">POS</button>
+            <button class="tablinks" onclick="openTab(event, 'History')">History</button>
         </div>
-        <button type="button" id="calcChangeBtn">Calculate Change</button>
-        <p>Change: ₱<span id="changeDisplay">0.00</span></p>
-        <button type="button" id="confirmSaleBtn">Confirm Sale</button>
-        <p id="posMessage"></p>
+
+        <div id="Inventory" class="tabcontent">
+            <h2>Inventory Manager</h2>
+            <form id="inventoryForm">
+                <input type="text" id="itemName" placeholder="Item Name" required>
+                <input type="number" id="itemQuantity" placeholder="Quantity" required>
+                <input type="number" id="itemPrice" placeholder="Price per Unit (PHP)" step="0.01" required>
+                <button type="submit">Add Item</button>
+            </form>
+            <table id="inventoryTable">
+                <thead>
+                    <tr>
+                        <th>Item Name</th>
+                        <th>Quantity</th>
+                        <th>Price per Unit</th>
+                        <th>Total Value</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+            <p class="total">Total Inventory Value: ₱<span id="inventoryTotal">0.00</span></p>
+        </div>
+
+        <div id="POS" class="tabcontent">
+            <h2>Point of Sale</h2>
+            <form id="posForm">
+                <select id="posItem" required>
+                    <option value="">Select Item</option>
+                </select>
+                <input type="number" id="posQuantity" placeholder="Quantity to Sell" min="1" required>
+                <button type="button" id="calcTotalBtn">Calculate Total</button>
+            </form>
+            <p>Total: ₱<span id="totalDisplay">0.00</span></p>
+            <div class="calculator">
+                <input type="text" id="paymentInput" class="calc-display" placeholder="Enter Payment" readonly>
+                <div class="calc-buttons">
+                    <button onclick="appendToPayment('1')">1</button>
+                    <button onclick="appendToPayment('2')">2</button>
+                    <button onclick="appendToPayment('3')">3</button>
+                    <button onclick="appendToPayment('4')">4</button>
+                    <button onclick="appendToPayment('5')">5</button>
+                    <button onclick="appendToPayment('6')">6</button>
+                    <button onclick="appendToPayment('7')">7</button>
+                    <button onclick="appendToPayment('8')">8</button>
+                    <button onclick="appendToPayment('9')">9</button>
+                    <button onclick="appendToPayment('0')">0</button>
+                    <button onclick="appendToPayment('.')">.</button>
+                    <button onclick="clearPayment()">C</button>
+                </div>
+            </div>
+            <button type="button" id="calcChangeBtn">Calculate Change</button>
+            <p>Change: ₱<span id="changeDisplay">0.00</span></p>
+            <button type="button" id="confirmSaleBtn">Confirm Sale</button>
+            <p id="posMessage"></p>
+        </div>
+
+        <div id="History" class="tabcontent">
+            <h2>Sales History</h2>
+            <table id="historyTable">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Cashier</th>
+                        <th>Item Name</th>
+                        <th>Quantity Sold</th>
+                        <th>Total Price</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
     </div>
 
     <script>
+        let currentCashier = localStorage.getItem('currentCashier');
+        let cashiers = JSON.parse(localStorage.getItem('cashiers')) || [];
+        let salesHistory = JSON.parse(localStorage.getItem('salesHistory')) || {};
+
+        if (currentCashier && cashiers.includes(currentCashier)) {
+            document.getElementById('login').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+            document.getElementById('cashierDisplay').textContent = currentCashier;
+        }
+
+        document.getElementById('loginBtn').addEventListener('click', () => {
+            const name = document.getElementById('cashierName').value.trim();
+            if (name) {
+                currentCashier = name;
+                if (!cashiers.includes(name)) {
+                    cashiers.push(name);
+                    localStorage.setItem('cashiers', JSON.stringify(cashiers));
+                }
+                localStorage.setItem('currentCashier', currentCashier);
+                document.getElementById('login').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                document.getElementById('cashierDisplay').textContent = currentCashier;
+            } else {
+                alert('Please enter a valid name.');
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('currentCashier');
+            currentCashier = null;
+            document.getElementById('mainApp').style.display = 'none';
+            document.getElementById('login').style.display = 'block';
+            document.getElementById('cashierName').value = '';
+        });
+
         // Tab switching
         function openTab(evt, tabName) {
             var i, tabcontent, tablinks;
@@ -106,7 +176,19 @@
         // Default to Inventory tab
         document.getElementsByClassName("tablinks")[0].click();
 
-        // Inventory Manager ksksks
+        // Toggle Pink Mode
+        let isDarkPink = false;
+        document.getElementById('toggleButton').addEventListener('click', () => {
+            if (isDarkPink) {
+                document.body.style.backgroundColor = '#ffe6f2';
+                isDarkPink = false;
+            } else {
+                document.body.style.backgroundColor = '#ff69b4';
+                isDarkPink = true;
+            }
+        });
+
+        // Inventory Manager
         let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
         const inventoryTable = document.getElementById('inventoryTable').querySelector('tbody');
         const inventoryTotal = document.getElementById('inventoryTotal');
@@ -147,7 +229,7 @@
                 actions.appendChild(deleteBtn);
                 total += value;
 
-                // Add to POS select hehe
+                // Add to POS select
                 const option = document.createElement('option');
                 option.value = index;
                 option.textContent = `${item.name} (Available: ${item.quantity})`;
@@ -167,7 +249,7 @@
             e.target.reset();
         });
 
-        // POS manager tite
+        // POS manager
         let currentTotal = 0;
         let currentItemIndex = -1;
         let currentQuantity = 0;
@@ -221,9 +303,24 @@
             }
         });
 
+        // History
+        function renderHistory() {
+            const historyTable = document.getElementById('historyTable').querySelector('tbody');
+            historyTable.innerHTML = '';
+            const currentHistory = salesHistory[currentCashier] || [];
+            currentHistory.forEach((sale) => {
+                const row = historyTable.insertRow();
+                row.insertCell(0).textContent = sale.dateTime;
+                row.insertCell(1).textContent = sale.cashier;
+                row.insertCell(2).textContent = sale.itemName;
+                row.insertCell(3).textContent = sale.quantity;
+                row.insertCell(4).textContent = `₱${sale.total.toFixed(2)}`;
+            });
+        }
+
         document.getElementById('confirmSaleBtn').addEventListener('click', () => {
             const message = document.getElementById('posMessage');
-            if (currentItemIndex >= 0 && currentQuantity > 0) {
+            if (currentItemIndex >= 0 && currentQuantity > 0 && currentCashier) {
                 const item = inventory[currentItemIndex];
                 item.quantity -= currentQuantity;
                 if (item.quantity === 0) {
@@ -231,9 +328,26 @@
                 }
                 localStorage.setItem('inventory', JSON.stringify(inventory));
                 renderInventory();
+
+                // Add to history
+                if (!salesHistory[currentCashier]) {
+                    salesHistory[currentCashier] = [];
+                }
+                const now = new Date();
+                const dateTime = now.toLocaleString();
+                salesHistory[currentCashier].push({
+                    dateTime: dateTime,
+                    cashier: currentCashier,
+                    itemName: item.name,
+                    quantity: currentQuantity,
+                    total: currentTotal
+                });
+                localStorage.setItem('salesHistory', JSON.stringify(salesHistory));
+                renderHistory();
+
                 message.textContent = `Sale confirmed. Sold ${currentQuantity} of ${item.name}.`;
                 message.style.color = 'green';
-                // Reset ng pos negga
+                // Reset pos
                 currentTotal = 0;
                 currentItemIndex = -1;
                 currentQuantity = 0;
@@ -242,13 +356,13 @@
                 document.getElementById('paymentInput').value = '';
                 document.getElementById('posForm').reset();
             } else {
-                message.textContent = 'No sale to confirm.';
+                message.textContent = 'No sale to confirm or not logged in.';
                 message.style.color = 'red';
             }
         });
 
-       
         renderInventory();
+        if (currentCashier) renderHistory();
     </script>
 </body>
 </html>
